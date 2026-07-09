@@ -23,4 +23,18 @@ public:
         buffer.resize(capacity);
     }
 
+    bool push(const T& item) {
+        const size_t current_tail = tail.load(std::memory_order_relaxed);
+        const size_t current_head = head.load(std::memory_order_acquire);  // Acquire consumer's progress
+
+        // Check if buffer is full
+        if ((current_tail + 1) % capacity == current_head) {
+            return false; // Buffer full
+        }
+
+        buffer[current_tail] = item;
+        // Make the written data visible to the consumer thread
+        tail.store((current_tail + 1) % capacity, std::memory_order_release);
+        return true;
+    }
 };
